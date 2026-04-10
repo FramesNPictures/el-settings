@@ -1,0 +1,14 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - src
+
+    level: 5
+
+    phpVersion: 80200
+
+    ignoreErrors:
+        # Library traits are consumed by external packages, not within this repo
+        - identifier: trait.unused

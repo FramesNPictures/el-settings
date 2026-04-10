@@ -41,6 +41,8 @@ class SettingsGetCommand extends Command
 
         if (is_null($value)) {
             $this->line("{$key} = null");
+        } elseif (is_bool($value)) {
+            $this->line("{$key} = " . ($value ? 'true' : 'false'));
         } elseif (is_array($value) || is_object($value)) {
             $this->line("{$key} =");
             $this->line(json_encode($value, JSON_PRETTY_PRINT));

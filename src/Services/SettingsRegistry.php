@@ -2,10 +2,18 @@
 
 namespace Fnp\Settings\Services;
 
+use Fnp\Settings\Helpers\Settings;
+
 class SettingsRegistry
 {
     private array $classes = [];
 
+    /**
+     * Registers one or more Settings class names.
+     * Duplicate entries are silently ignored.
+     *
+     * @param  class-string<Settings>  ...$classes
+     */
     public function register(string ...$classes): void
     {
         foreach ($classes as $class) {
@@ -15,6 +23,11 @@ class SettingsRegistry
         }
     }
 
+    /**
+     * Returns all registered Settings class names.
+     *
+     * @return class-string<Settings>[]
+     */
     public function getClasses(): array
     {
         return $this->classes;

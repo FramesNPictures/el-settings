@@ -7,6 +7,7 @@ use Fnp\ElModule\Features\ModuleConfigMerge;
 use Fnp\ElModule\Features\ModuleConsoleCommands;
 use Fnp\ElModule\Features\ModuleMigrations;
 use Fnp\ElModule\Features\ModuleSingletons;
+use Fnp\Settings\Console\SettingsCleanCommand;
 use Fnp\Settings\Console\SettingsGetCommand;
 use Fnp\Settings\Console\SettingsInitCommand;
 use Fnp\Settings\Console\SettingsSetCommand;
@@ -37,6 +38,7 @@ class ElSettingsModule extends ElModule
             SettingsGetCommand::class,
             SettingsSetCommand::class,
             SettingsInitCommand::class,
+            SettingsCleanCommand::class,
         ];
     }
 

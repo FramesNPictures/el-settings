@@ -76,6 +76,11 @@ class SettingsSetCommand extends Command
         }
 
         return match ($definition[$key]['type']) {
+            ESettingType::Bool->value   => match (strtolower($value)) {
+                'true', '1'  => true,
+                'false', '0' => false,
+                default      => $value,
+            },
             ESettingType::Number->value => is_numeric($value) ? $value + 0 : $value,
             ESettingType::Array->value  => json_decode($value, true) ?? $value,
             default                     => $value,

@@ -64,6 +64,26 @@ class SettingsCommandsTest extends TestCase
     }
 
     /** @test */
+    public function get_outputs_bool_true_value(): void
+    {
+        CmdSettings::set('cmd.bool', true);
+
+        $this->artisan('settings:get', ['key' => 'cmd.bool', '--class' => CmdSettings::class])
+            ->expectsOutputToContain('cmd.bool = true')
+            ->assertSuccessful();
+    }
+
+    /** @test */
+    public function get_outputs_bool_false_value(): void
+    {
+        CmdSettings::set('cmd.bool', false);
+
+        $this->artisan('settings:get', ['key' => 'cmd.bool', '--class' => CmdSettings::class])
+            ->expectsOutputToContain('cmd.bool = false')
+            ->assertSuccessful();
+    }
+
+    /** @test */
     public function get_outputs_array_value_as_json(): void
     {
         CmdSettings::set('cmd.array', ['x' => 1]);
@@ -140,6 +160,31 @@ class SettingsCommandsTest extends TestCase
             ->assertSuccessful();
 
         $this->assertDatabaseHas('settings', ['key' => 'cmd.number', 'n' => 99]);
+    }
+
+    /** @test */
+    public function set_coerces_true_string_to_bool(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.bool', 'value' => 'true', '--class' => CmdSettings::class])
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.bool', 'n' => 1]);
+    }
+
+    /** @test */
+    public function set_coerces_false_string_to_bool(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.bool', 'value' => 'false', '--class' => CmdSettings::class])
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.bool', 'n' => 0]);
+    }
+
+    /** @test */
+    public function set_fails_on_invalid_bool_value(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.bool', 'value' => 'yes', '--class' => CmdSettings::class])
+            ->assertFailed();
     }
 
     /** @test */
@@ -271,11 +316,91 @@ class SettingsCommandsTest extends TestCase
             ->expectsOutputToContain('No settings classes are registered.')
             ->assertFailed();
     }
+
+    // -------------------------------------------------------------------------
+    // settings:clean
+    // -------------------------------------------------------------------------
+
+    /** @test */
+    public function clean_resets_values_to_config_defaults(): void
+    {
+        $this->app['config']->set('cmd.string', 'default-value');
+        CmdSettings::set('cmd.string', 'custom-value');
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'custom-value']);
+
+        $this->artisan('settings:clean', ['--class' => CmdSettings::class, '--force' => true])
+            ->expectsOutputToContain("Settings reset to defaults for '" . CmdSettings::class . "'.")
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'default-value']);
+    }
+
+    /** @test */
+    public function clean_resets_all_registered_classes(): void
+    {
+        $this->registerClass(CmdSettings::class);
+        $this->registerClass(CmdSettings2::class);
+        $this->app['config']->set('cmd.string', 'def1');
+        $this->app['config']->set('cmd2.string', 'def2');
+        CmdSettings::set('cmd.string', 'custom1');
+        CmdSettings2::set('cmd2.string', 'custom2');
+
+        $this->artisan('settings:clean', ['--force' => true])
+            ->expectsOutputToContain("Settings reset to defaults for '" . CmdSettings::class . "'.")
+            ->expectsOutputToContain("Settings reset to defaults for '" . CmdSettings2::class . "'.")
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'def1']);
+        $this->assertDatabaseHas('settings', ['key' => 'cmd2.string', 's' => 'def2']);
+    }
+
+    /** @test */
+    public function clean_aborts_when_confirmation_declined(): void
+    {
+        $this->app['config']->set('cmd.string', 'default-value');
+        CmdSettings::set('cmd.string', 'custom-value');
+
+        $this->artisan('settings:clean', ['--class' => CmdSettings::class])
+            ->expectsConfirmation('This will reset all settings to their config defaults. Continue?', 'no')
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'custom-value']);
+    }
+
+    /** @test */
+    public function clean_proceeds_when_confirmation_accepted(): void
+    {
+        $this->app['config']->set('cmd.string', 'default-value');
+        CmdSettings::set('cmd.string', 'custom-value');
+
+        $this->artisan('settings:clean', ['--class' => CmdSettings::class])
+            ->expectsConfirmation('This will reset all settings to their config defaults. Continue?', 'yes')
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'default-value']);
+    }
+
+    /** @test */
+    public function clean_fails_when_class_not_found(): void
+    {
+        $this->artisan('settings:clean', ['--class' => 'NonExistent\\Settings', '--force' => true])
+            ->expectsOutputToContain("Class 'NonExistent\\Settings' not found.")
+            ->assertFailed();
+    }
+
+    /** @test */
+    public function clean_fails_when_no_classes_registered_and_no_option(): void
+    {
+        $this->artisan('settings:clean', ['--force' => true])
+            ->expectsOutputToContain('No settings classes are registered.')
+            ->assertFailed();
+    }
 }
 
 #[UseSetting(config: 'cmd.string', type: ESettingType::String, description: 'String setting')]
 #[UseSetting(config: 'cmd.number', type: ESettingType::Number, description: 'Number setting')]
 #[UseSetting(config: 'cmd.array',  type: ESettingType::Array,  description: 'Array setting')]
+#[UseSetting(config: 'cmd.bool',   type: ESettingType::Bool,   description: 'Bool setting')]
 class CmdSettings extends Settings {}
 
 #[UseSetting(config: 'cmd2.string', type: ESettingType::String, description: 'Second string setting')]
