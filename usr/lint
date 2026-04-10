@@ -1,0 +1,4 @@
+#!/bin/zsh
+
+vendor/bin/pint --dirty
+

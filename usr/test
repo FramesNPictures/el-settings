@@ -1,0 +1,3 @@
+#!/bin/zsh
+
+vendor/bin/phpstan analyze --memory-limit=1024M --level=8 src

@@ -1,0 +1,32 @@
+{
+  "name": "framesnpictures/el-settings",
+  "description": "Laravel Settings Module",
+  "type": "library",
+  "authors": [
+    {
+      "name": "Chris Cynarski",
+      "email": "chris@cynarski.net"
+    }
+  ],
+  "autoload": {
+    "psr-4": {
+      "Fnp\\Settings\\": "src/"
+    }
+  },
+  "require": {
+    "php": ">=8.2",
+    "framesnpictures/el-module": "^0.15"
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Fnp\\Settings\\ElSettingsModule"
+      ]
+    }
+  },
+  "require-dev": {
+    "orchestra/testbench": "^9.0",
+    "phpunit/phpunit": "^10.0",
+    "laravel/pint": "^1.29"
+  }
+}

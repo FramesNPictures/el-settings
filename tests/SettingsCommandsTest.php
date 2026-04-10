@@ -1,0 +1,282 @@
+<?php
+
+namespace Fnp\Settings\Tests;
+
+use Fnp\Settings\Attributes\UseSetting;
+use Fnp\Settings\ElSettingsModule;
+use Fnp\Settings\Enums\ESettingType;
+use Fnp\Settings\Helpers\Settings;
+use Fnp\Settings\Services\SettingsRegistry;
+use Orchestra\Testbench\TestCase;
+
+class SettingsCommandsTest extends TestCase
+{
+    protected function getPackageProviders($app): array
+    {
+        return [ElSettingsModule::class];
+    }
+
+    protected function defineDatabaseMigrations(): void
+    {
+        $this->loadMigrationsFrom(__DIR__ . '/../migrations');
+    }
+
+    protected function getEnvironmentSetUp($app): void
+    {
+        $app['config']->set('database.default', 'testbench');
+        $app['config']->set('database.connections.testbench', [
+            'driver'   => 'sqlite',
+            'database' => ':memory:',
+            'prefix'   => '',
+        ]);
+        $app['config']->set('cache.default', 'array');
+        $app['config']->set('el-settings.table', 'settings');
+        $app['config']->set('app.key', 'base64:zZ0+uKxV1g5L5G5g5H5J5K5L5M5N5O5P5Q5R5S5T5U5=');
+    }
+
+    private function registerClass(string $class): void
+    {
+        $this->app->make(SettingsRegistry::class)->register($class);
+    }
+
+    // -------------------------------------------------------------------------
+    // settings:get
+    // -------------------------------------------------------------------------
+
+    /** @test */
+    public function get_outputs_string_value(): void
+    {
+        CmdSettings::set('cmd.string', 'Hello World');
+
+        $this->artisan('settings:get', ['key' => 'cmd.string', '--class' => CmdSettings::class])
+            ->expectsOutputToContain('cmd.string = Hello World')
+            ->assertSuccessful();
+    }
+
+    /** @test */
+    public function get_outputs_number_value(): void
+    {
+        CmdSettings::set('cmd.number', 42);
+
+        $this->artisan('settings:get', ['key' => 'cmd.number', '--class' => CmdSettings::class])
+            ->expectsOutputToContain('cmd.number = 42')
+            ->assertSuccessful();
+    }
+
+    /** @test */
+    public function get_outputs_array_value_as_json(): void
+    {
+        CmdSettings::set('cmd.array', ['x' => 1]);
+
+        $this->artisan('settings:get', ['key' => 'cmd.array', '--class' => CmdSettings::class])
+            ->expectsOutputToContain('cmd.array =')
+            ->expectsOutputToContain('"x": 1')
+            ->assertSuccessful();
+    }
+
+    /** @test */
+    public function get_outputs_null_value(): void
+    {
+        CmdSettings::set('cmd.string', null);
+
+        $this->artisan('settings:get', ['key' => 'cmd.string', '--class' => CmdSettings::class])
+            ->expectsOutputToContain('cmd.string = null')
+            ->assertSuccessful();
+    }
+
+    /** @test */
+    public function get_resolves_class_from_registry(): void
+    {
+        $this->registerClass(CmdSettings::class);
+        CmdSettings::set('cmd.string', 'from-registry');
+
+        $this->artisan('settings:get', ['key' => 'cmd.string'])
+            ->expectsOutputToContain('cmd.string = from-registry')
+            ->assertSuccessful();
+    }
+
+    /** @test */
+    public function get_fails_when_class_not_found(): void
+    {
+        $this->artisan('settings:get', ['key' => 'cmd.string', '--class' => 'NonExistent\\Settings'])
+            ->expectsOutputToContain("Class 'NonExistent\\Settings' not found.")
+            ->assertFailed();
+    }
+
+    /** @test */
+    public function get_fails_when_key_not_defined(): void
+    {
+        $this->artisan('settings:get', ['key' => 'not.defined', '--class' => CmdSettings::class])
+            ->expectsOutputToContain("Key 'not.defined' is not defined in any registered settings class.")
+            ->assertFailed();
+    }
+
+    /** @test */
+    public function get_fails_when_no_classes_registered_and_no_option(): void
+    {
+        $this->artisan('settings:get', ['key' => 'cmd.string'])
+            ->expectsOutputToContain('No settings classes are registered.')
+            ->assertFailed();
+    }
+
+    // -------------------------------------------------------------------------
+    // settings:set
+    // -------------------------------------------------------------------------
+
+    /** @test */
+    public function set_stores_string_value(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.string', 'value' => 'New Value', '--class' => CmdSettings::class])
+            ->expectsOutputToContain("Setting 'cmd.string' updated.")
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'New Value']);
+    }
+
+    /** @test */
+    public function set_coerces_string_to_number(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.number', 'value' => '99', '--class' => CmdSettings::class])
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.number', 'n' => 99]);
+    }
+
+    /** @test */
+    public function set_decodes_json_string_for_array_type(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.array', 'value' => '{"a":1}', '--class' => CmdSettings::class])
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.array', 'e' => json_encode(['a' => 1])]);
+    }
+
+    /** @test */
+    public function set_resolves_class_from_registry(): void
+    {
+        $this->registerClass(CmdSettings::class);
+
+        $this->artisan('settings:set', ['key' => 'cmd.string', 'value' => 'via-registry'])
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'via-registry']);
+    }
+
+    /** @test */
+    public function set_reads_value_from_file(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'el_settings_');
+        file_put_contents($file, 'from-file');
+
+        $this->artisan('settings:set', ['key' => 'cmd.string', '--class' => CmdSettings::class, '--file' => $file])
+            ->assertSuccessful();
+
+        unlink($file);
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'from-file']);
+    }
+
+    /** @test */
+    public function set_fails_when_file_not_found(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.string', '--class' => CmdSettings::class, '--file' => '/no/such/file.txt'])
+            ->expectsOutputToContain("File '/no/such/file.txt' not found.")
+            ->assertFailed();
+    }
+
+    /** @test */
+    public function set_fails_when_no_value_and_no_file(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.string', '--class' => CmdSettings::class])
+            ->expectsOutputToContain('Provide a value as an argument or use --file to read from a file.')
+            ->assertFailed();
+    }
+
+    /** @test */
+    public function set_fails_when_class_not_found(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.string', 'value' => 'x', '--class' => 'NonExistent\\Settings'])
+            ->expectsOutputToContain("Class 'NonExistent\\Settings' not found.")
+            ->assertFailed();
+    }
+
+    /** @test */
+    public function set_fails_when_key_not_defined(): void
+    {
+        $this->artisan('settings:set', ['key' => 'not.defined', 'value' => 'x', '--class' => CmdSettings::class])
+            ->expectsOutputToContain("Key 'not.defined' is not defined in any registered settings class.")
+            ->assertFailed();
+    }
+
+    /** @test */
+    public function set_fails_on_type_mismatch(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.number', 'value' => 'not-a-number', '--class' => CmdSettings::class])
+            ->assertFailed();
+    }
+
+    /** @test */
+    public function set_fails_when_no_classes_registered_and_no_option(): void
+    {
+        $this->artisan('settings:set', ['key' => 'cmd.string', 'value' => 'x'])
+            ->expectsOutputToContain('No settings classes are registered.')
+            ->assertFailed();
+    }
+
+    // -------------------------------------------------------------------------
+    // settings:init
+    // -------------------------------------------------------------------------
+
+    /** @test */
+    public function init_initializes_settings_with_class_option(): void
+    {
+        $this->app['config']->set('cmd.string', 'initial');
+
+        $this->artisan('settings:init', ['--class' => CmdSettings::class])
+            ->expectsOutputToContain("Settings initialized for '" . CmdSettings::class . "'.")
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'initial']);
+    }
+
+    /** @test */
+    public function init_initializes_all_registered_classes(): void
+    {
+        $this->registerClass(CmdSettings::class);
+        $this->registerClass(CmdSettings2::class);
+        $this->app['config']->set('cmd.string', 'initial');
+        $this->app['config']->set('cmd2.string', 'initial2');
+
+        $this->artisan('settings:init')
+            ->expectsOutputToContain("Settings initialized for '" . CmdSettings::class . "'.")
+            ->expectsOutputToContain("Settings initialized for '" . CmdSettings2::class . "'.")
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('settings', ['key' => 'cmd.string']);
+        $this->assertDatabaseHas('settings', ['key' => 'cmd2.string']);
+    }
+
+    /** @test */
+    public function init_fails_when_class_not_found(): void
+    {
+        $this->artisan('settings:init', ['--class' => 'NonExistent\\Settings'])
+            ->expectsOutputToContain("Class 'NonExistent\\Settings' not found.")
+            ->assertFailed();
+    }
+
+    /** @test */
+    public function init_fails_when_no_classes_registered_and_no_option(): void
+    {
+        $this->artisan('settings:init')
+            ->expectsOutputToContain('No settings classes are registered.')
+            ->assertFailed();
+    }
+}
+
+#[UseSetting(config: 'cmd.string', type: ESettingType::String, description: 'String setting')]
+#[UseSetting(config: 'cmd.number', type: ESettingType::Number, description: 'Number setting')]
+#[UseSetting(config: 'cmd.array',  type: ESettingType::Array,  description: 'Array setting')]
+class CmdSettings extends Settings {}
+
+#[UseSetting(config: 'cmd2.string', type: ESettingType::String, description: 'Second string setting')]
+class CmdSettings2 extends Settings {}
