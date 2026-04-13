@@ -2,7 +2,7 @@
 
 namespace Fnp\Settings\Services;
 
-use Fnp\Settings\Helpers\Settings;
+use Fnp\Settings\Base\SettingsDefinition;
 
 class SettingsRegistry
 {
@@ -12,7 +12,7 @@ class SettingsRegistry
      * Registers one or more Settings class names.
      * Duplicate entries are silently ignored.
      *
-     * @param  class-string<Settings>  ...$classes
+     * @param  class-string<SettingsDefinition>  ...$classes
      */
     public function register(string ...$classes): void
     {
@@ -26,7 +26,7 @@ class SettingsRegistry
     /**
      * Returns all registered Settings class names.
      *
-     * @return class-string<Settings>[]
+     * @return class-string<SettingsDefinition>[]
      */
     public function getClasses(): array
     {

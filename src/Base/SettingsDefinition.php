@@ -1,13 +1,13 @@
 <?php
 
-namespace Fnp\Settings\Helpers;
+namespace Fnp\Settings\Base;
 
 use Fnp\Settings\Attributes\UseSetting;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use ReflectionClass;
 
-abstract class Settings
+abstract class SettingsDefinition
 {
     protected static array $definitions = [];
 

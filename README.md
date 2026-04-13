@@ -12,7 +12,7 @@ the application.
 
 ## How it works
 
-Settings are defined on a class that extends `Settings` using `#[UseSetting]` PHP attributes. Each setting has a key (
+Settings are defined on a class that extends `SettingsDefiniton` using `#[UseSetting]` PHP attributes. Each setting has a key (
 matching a Laravel config path), a type, and an optional description.
 
 When a value is read with `get()`, it is resolved through a three-level chain:
@@ -53,18 +53,19 @@ Change `table` to use a different database table name.
 
 ### 1. Define a settings class
 
-Create a class extending `Settings` and annotate it with one `#[UseSetting]` attribute per setting:
+Create a class extending `SettingsDefiniton` and annotate it with one `#[UseSetting]` attribute per setting:
 
 ```php
-use Fnp\Settings\Helpers\Settings;
+use Fnp\Settings\Base\SettingsDefinition;
 use Fnp\Settings\Attributes\UseSetting;
 use Fnp\Settings\Enums\ESettingType;
 
 #[UseSetting(config: 'app.name',     type: ESettingType::String,          description: 'Application name')]
+#[UseSetting(config: 'app.debug',    type: ESettingType::Bool,            description: 'Debug mode')]
 #[UseSetting(config: 'app.url',      type: ESettingType::EncryptedString,  description: 'Application URL')]
 #[UseSetting(config: 'mail.port',    type: ESettingType::Number,           description: 'Mail port')]
 #[UseSetting(config: 'app.options',  type: ESettingType::Array,            description: 'Feature flags')]
-class AppSettings extends Settings {}
+class AppSettings extends SettingsDefinition {}
 ```
 
 The `config` parameter doubles as both the setting key and the Laravel config path used as a default value. The
@@ -118,6 +119,7 @@ AppSettings::set('app.options', ['feature_x' => true]);
 | Type             | Constant                        | Storage                         |
 |------------------|---------------------------------|---------------------------------|
 | Plain string     | `ESettingType::String`          | `s` column                      |
+| Boolean          | `ESettingType::Bool`            | `n` column                      |
 | Integer / float  | `ESettingType::Number`          | `n` column                      |
 | Array            | `ESettingType::Array`           | `e` column (JSON)               |
 | Object           | `ESettingType::Object`          | `e` column (serialized, base64) |

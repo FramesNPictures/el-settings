@@ -4,7 +4,7 @@ namespace Fnp\Settings\Tests;
 
 use Fnp\Settings\Attributes\UseSetting;
 use Fnp\Settings\Enums\ESettingType;
-use Fnp\Settings\Helpers\Settings;
+use Fnp\Settings\Base\SettingsDefinition;
 use Orchestra\Testbench\TestCase;
 
 class SettingsSetDBValueTest extends TestCase
@@ -22,7 +22,7 @@ class SettingsSetDBValueTest extends TestCase
 
         $this->assertDatabaseCount('settings', 0);
 
-        SetDBValueTestSettings::setDBValue($key, $value);
+        SetDBValueTestSettingsDefinition::setDBValue($key, $value);
 
         $this->assertDatabaseCount('settings', 1);
         $this->assertDatabaseHas('settings', [
@@ -31,7 +31,7 @@ class SettingsSetDBValueTest extends TestCase
         ]);
 
         $newValue = 'updated direct value';
-        SetDBValueTestSettings::setDBValue($key, $newValue);
+        SetDBValueTestSettingsDefinition::setDBValue($key, $newValue);
 
         $this->assertDatabaseCount('settings', 1);
         $this->assertDatabaseHas('settings', [
@@ -52,4 +52,4 @@ class SettingsSetDBValueTest extends TestCase
 }
 
 #[UseSetting(config: 'db.test.key', type: ESettingType::String, description: 'DB Test Key')]
-class SetDBValueTestSettings extends Settings {}
+class SetDBValueTestSettingsDefinition extends SettingsDefinition {}

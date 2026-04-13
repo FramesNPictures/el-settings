@@ -4,7 +4,7 @@ namespace Fnp\Settings\Tests;
 
 use Fnp\Settings\Attributes\UseSetting;
 use Fnp\Settings\Enums\ESettingType;
-use Fnp\Settings\Helpers\Settings;
+use Fnp\Settings\Base\SettingsDefinition;
 use Orchestra\Testbench\TestCase;
 
 class SettingsCacheTest extends TestCase
@@ -12,10 +12,10 @@ class SettingsCacheTest extends TestCase
     /** @test */
     public function it_sets_and_gets_cache_value(): void
     {
-        CacheTestSettings::setCacheValue('app.name', 'Cached Name');
+        CacheTestSettingsDefinition::setCacheValue('app.name', 'Cached Name');
 
-        $this->assertEquals('Cached Name', CacheTestSettings::getCacheValue('app.name'));
-        $this->assertEquals('Cached Name', CacheTestSettings::get('app.name'));
+        $this->assertEquals('Cached Name', CacheTestSettingsDefinition::getCacheValue('app.name'));
+        $this->assertEquals('Cached Name', CacheTestSettingsDefinition::get('app.name'));
     }
     protected function getEnvironmentSetUp($app): void
     {
@@ -24,4 +24,4 @@ class SettingsCacheTest extends TestCase
 }
 
 #[UseSetting(config: 'app.name', type: ESettingType::String)]
-class CacheTestSettings extends Settings {}
+class CacheTestSettingsDefinition extends SettingsDefinition {}

@@ -4,7 +4,7 @@ namespace Fnp\Settings\Tests;
 
 use Fnp\Settings\Attributes\UseSetting;
 use Fnp\Settings\Enums\ESettingType;
-use Fnp\Settings\Helpers\Settings;
+use Fnp\Settings\Base\SettingsDefinition;
 use Orchestra\Testbench\TestCase;
 
 class SettingsAttributeTest extends TestCase
@@ -12,7 +12,7 @@ class SettingsAttributeTest extends TestCase
     /** @test */
     public function it_extracts_attributes_from_class_only(): void
     {
-        $definition = TestSettings::getDefinition();
+        $definition = TestSettingsDefinition::getDefinition();
 
         $this->assertArrayHasKey('app.name', $definition);
         $this->assertEquals(10, $definition['app.name']['type']);
@@ -28,16 +28,16 @@ class SettingsAttributeTest extends TestCase
     /** @test */
     public function it_checks_if_key_exists(): void
     {
-        $this->assertTrue(TestSettings::hasDefinitionKey('app.name'));
-        $this->assertTrue(TestSettings::hasDefinitionKey('app.url'));
-        $this->assertFalse(TestSettings::hasDefinitionKey('app.debug'));
-        $this->assertFalse(TestSettings::hasDefinitionKey('non.existent'));
+        $this->assertTrue(TestSettingsDefinition::hasDefinitionKey('app.name'));
+        $this->assertTrue(TestSettingsDefinition::hasDefinitionKey('app.url'));
+        $this->assertFalse(TestSettingsDefinition::hasDefinitionKey('app.debug'));
+        $this->assertFalse(TestSettingsDefinition::hasDefinitionKey('non.existent'));
     }
 }
 
 #[UseSetting(config: 'app.name', type: ESettingType::String, description: 'Application Name')]
 #[UseSetting(config: 'app.url', type: ESettingType::EncryptedString, description: 'Application URL')]
-class TestSettings extends Settings
+class TestSettingsDefinition extends SettingsDefinition
 {
     public $url;
 

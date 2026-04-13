@@ -4,7 +4,7 @@ namespace Fnp\Settings\Tests;
 
 use Fnp\Settings\Attributes\UseSetting;
 use Fnp\Settings\Enums\ESettingType;
-use Fnp\Settings\Helpers\Settings;
+use Fnp\Settings\Base\SettingsDefinition;
 use Illuminate\Support\Facades\DB;
 use Orchestra\Testbench\TestCase;
 
@@ -20,7 +20,7 @@ class SettingsInitTest extends TestCase
     {
         $this->assertDatabaseCount('settings', 0);
 
-        InitTestSettings::init();
+        InitTestSettingsDefinition::init();
 
         $this->assertDatabaseCount('settings', 2);
         $this->assertDatabaseHas('settings', [
@@ -50,7 +50,7 @@ class SettingsInitTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        InitTestSettings::init();
+        InitTestSettingsDefinition::init();
 
         $this->assertDatabaseCount('settings', 2);
         $this->assertDatabaseHas('settings', [
@@ -71,7 +71,7 @@ class SettingsInitTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        InitTestSettings::init();
+        InitTestSettingsDefinition::init();
 
         $this->assertDatabaseHas('settings', [
             'key' => 'app.name',
@@ -95,4 +95,4 @@ class SettingsInitTest extends TestCase
 
 #[UseSetting(config: 'app.name', type: ESettingType::String, description: 'Application Name')]
 #[UseSetting(config: 'app.url', type: ESettingType::EncryptedString, description: 'Application URL')]
-class InitTestSettings extends Settings {}
+class InitTestSettingsDefinition extends SettingsDefinition {}

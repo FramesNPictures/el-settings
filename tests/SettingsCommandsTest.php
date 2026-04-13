@@ -5,7 +5,7 @@ namespace Fnp\Settings\Tests;
 use Fnp\Settings\Attributes\UseSetting;
 use Fnp\Settings\ElSettingsModule;
 use Fnp\Settings\Enums\ESettingType;
-use Fnp\Settings\Helpers\Settings;
+use Fnp\Settings\Base\SettingsDefinition;
 use Fnp\Settings\Services\SettingsRegistry;
 use Orchestra\Testbench\TestCase;
 
@@ -46,9 +46,9 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function get_outputs_string_value(): void
     {
-        CmdSettings::set('cmd.string', 'Hello World');
+        CmdSettingsDefinition::set('cmd.string', 'Hello World');
 
-        $this->artisan('settings:get', ['key' => 'cmd.string', '--class' => CmdSettings::class])
+        $this->artisan('settings:get', ['key' => 'cmd.string', '--class' => CmdSettingsDefinition::class])
             ->expectsOutputToContain('cmd.string = Hello World')
             ->assertSuccessful();
     }
@@ -56,9 +56,9 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function get_outputs_number_value(): void
     {
-        CmdSettings::set('cmd.number', 42);
+        CmdSettingsDefinition::set('cmd.number', 42);
 
-        $this->artisan('settings:get', ['key' => 'cmd.number', '--class' => CmdSettings::class])
+        $this->artisan('settings:get', ['key' => 'cmd.number', '--class' => CmdSettingsDefinition::class])
             ->expectsOutputToContain('cmd.number = 42')
             ->assertSuccessful();
     }
@@ -66,9 +66,9 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function get_outputs_bool_true_value(): void
     {
-        CmdSettings::set('cmd.bool', true);
+        CmdSettingsDefinition::set('cmd.bool', true);
 
-        $this->artisan('settings:get', ['key' => 'cmd.bool', '--class' => CmdSettings::class])
+        $this->artisan('settings:get', ['key' => 'cmd.bool', '--class' => CmdSettingsDefinition::class])
             ->expectsOutputToContain('cmd.bool = true')
             ->assertSuccessful();
     }
@@ -76,9 +76,9 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function get_outputs_bool_false_value(): void
     {
-        CmdSettings::set('cmd.bool', false);
+        CmdSettingsDefinition::set('cmd.bool', false);
 
-        $this->artisan('settings:get', ['key' => 'cmd.bool', '--class' => CmdSettings::class])
+        $this->artisan('settings:get', ['key' => 'cmd.bool', '--class' => CmdSettingsDefinition::class])
             ->expectsOutputToContain('cmd.bool = false')
             ->assertSuccessful();
     }
@@ -86,9 +86,9 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function get_outputs_array_value_as_json(): void
     {
-        CmdSettings::set('cmd.array', ['x' => 1]);
+        CmdSettingsDefinition::set('cmd.array', ['x' => 1]);
 
-        $this->artisan('settings:get', ['key' => 'cmd.array', '--class' => CmdSettings::class])
+        $this->artisan('settings:get', ['key' => 'cmd.array', '--class' => CmdSettingsDefinition::class])
             ->expectsOutputToContain('cmd.array =')
             ->expectsOutputToContain('"x": 1')
             ->assertSuccessful();
@@ -97,9 +97,9 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function get_outputs_null_value(): void
     {
-        CmdSettings::set('cmd.string', null);
+        CmdSettingsDefinition::set('cmd.string', null);
 
-        $this->artisan('settings:get', ['key' => 'cmd.string', '--class' => CmdSettings::class])
+        $this->artisan('settings:get', ['key' => 'cmd.string', '--class' => CmdSettingsDefinition::class])
             ->expectsOutputToContain('cmd.string = null')
             ->assertSuccessful();
     }
@@ -107,8 +107,8 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function get_resolves_class_from_registry(): void
     {
-        $this->registerClass(CmdSettings::class);
-        CmdSettings::set('cmd.string', 'from-registry');
+        $this->registerClass(CmdSettingsDefinition::class);
+        CmdSettingsDefinition::set('cmd.string', 'from-registry');
 
         $this->artisan('settings:get', ['key' => 'cmd.string'])
             ->expectsOutputToContain('cmd.string = from-registry')
@@ -126,7 +126,7 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function get_fails_when_key_not_defined(): void
     {
-        $this->artisan('settings:get', ['key' => 'not.defined', '--class' => CmdSettings::class])
+        $this->artisan('settings:get', ['key' => 'not.defined', '--class' => CmdSettingsDefinition::class])
             ->expectsOutputToContain("Key 'not.defined' is not defined in any registered settings class.")
             ->assertFailed();
     }
@@ -146,7 +146,7 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function set_stores_string_value(): void
     {
-        $this->artisan('settings:set', ['key' => 'cmd.string', 'value' => 'New Value', '--class' => CmdSettings::class])
+        $this->artisan('settings:set', ['key' => 'cmd.string', 'value' => 'New Value', '--class' => CmdSettingsDefinition::class])
             ->expectsOutputToContain("Setting 'cmd.string' updated.")
             ->assertSuccessful();
 
@@ -156,7 +156,7 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function set_coerces_string_to_number(): void
     {
-        $this->artisan('settings:set', ['key' => 'cmd.number', 'value' => '99', '--class' => CmdSettings::class])
+        $this->artisan('settings:set', ['key' => 'cmd.number', 'value' => '99', '--class' => CmdSettingsDefinition::class])
             ->assertSuccessful();
 
         $this->assertDatabaseHas('settings', ['key' => 'cmd.number', 'n' => 99]);
@@ -165,7 +165,7 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function set_coerces_true_string_to_bool(): void
     {
-        $this->artisan('settings:set', ['key' => 'cmd.bool', 'value' => 'true', '--class' => CmdSettings::class])
+        $this->artisan('settings:set', ['key' => 'cmd.bool', 'value' => 'true', '--class' => CmdSettingsDefinition::class])
             ->assertSuccessful();
 
         $this->assertDatabaseHas('settings', ['key' => 'cmd.bool', 'n' => 1]);
@@ -174,7 +174,7 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function set_coerces_false_string_to_bool(): void
     {
-        $this->artisan('settings:set', ['key' => 'cmd.bool', 'value' => 'false', '--class' => CmdSettings::class])
+        $this->artisan('settings:set', ['key' => 'cmd.bool', 'value' => 'false', '--class' => CmdSettingsDefinition::class])
             ->assertSuccessful();
 
         $this->assertDatabaseHas('settings', ['key' => 'cmd.bool', 'n' => 0]);
@@ -183,14 +183,14 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function set_fails_on_invalid_bool_value(): void
     {
-        $this->artisan('settings:set', ['key' => 'cmd.bool', 'value' => 'yes', '--class' => CmdSettings::class])
+        $this->artisan('settings:set', ['key' => 'cmd.bool', 'value' => 'yes', '--class' => CmdSettingsDefinition::class])
             ->assertFailed();
     }
 
     /** @test */
     public function set_decodes_json_string_for_array_type(): void
     {
-        $this->artisan('settings:set', ['key' => 'cmd.array', 'value' => '{"a":1}', '--class' => CmdSettings::class])
+        $this->artisan('settings:set', ['key' => 'cmd.array', 'value' => '{"a":1}', '--class' => CmdSettingsDefinition::class])
             ->assertSuccessful();
 
         $this->assertDatabaseHas('settings', ['key' => 'cmd.array', 'e' => json_encode(['a' => 1])]);
@@ -199,7 +199,7 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function set_resolves_class_from_registry(): void
     {
-        $this->registerClass(CmdSettings::class);
+        $this->registerClass(CmdSettingsDefinition::class);
 
         $this->artisan('settings:set', ['key' => 'cmd.string', 'value' => 'via-registry'])
             ->assertSuccessful();
@@ -213,7 +213,7 @@ class SettingsCommandsTest extends TestCase
         $file = tempnam(sys_get_temp_dir(), 'el_settings_');
         file_put_contents($file, 'from-file');
 
-        $this->artisan('settings:set', ['key' => 'cmd.string', '--class' => CmdSettings::class, '--file' => $file])
+        $this->artisan('settings:set', ['key' => 'cmd.string', '--class' => CmdSettingsDefinition::class, '--file' => $file])
             ->assertSuccessful();
 
         unlink($file);
@@ -224,7 +224,7 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function set_fails_when_file_not_found(): void
     {
-        $this->artisan('settings:set', ['key' => 'cmd.string', '--class' => CmdSettings::class, '--file' => '/no/such/file.txt'])
+        $this->artisan('settings:set', ['key' => 'cmd.string', '--class' => CmdSettingsDefinition::class, '--file' => '/no/such/file.txt'])
             ->expectsOutputToContain("File '/no/such/file.txt' not found.")
             ->assertFailed();
     }
@@ -232,7 +232,7 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function set_fails_when_no_value_and_no_file(): void
     {
-        $this->artisan('settings:set', ['key' => 'cmd.string', '--class' => CmdSettings::class])
+        $this->artisan('settings:set', ['key' => 'cmd.string', '--class' => CmdSettingsDefinition::class])
             ->expectsOutputToContain('Provide a value as an argument or use --file to read from a file.')
             ->assertFailed();
     }
@@ -248,7 +248,7 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function set_fails_when_key_not_defined(): void
     {
-        $this->artisan('settings:set', ['key' => 'not.defined', 'value' => 'x', '--class' => CmdSettings::class])
+        $this->artisan('settings:set', ['key' => 'not.defined', 'value' => 'x', '--class' => CmdSettingsDefinition::class])
             ->expectsOutputToContain("Key 'not.defined' is not defined in any registered settings class.")
             ->assertFailed();
     }
@@ -256,7 +256,7 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function set_fails_on_type_mismatch(): void
     {
-        $this->artisan('settings:set', ['key' => 'cmd.number', 'value' => 'not-a-number', '--class' => CmdSettings::class])
+        $this->artisan('settings:set', ['key' => 'cmd.number', 'value' => 'not-a-number', '--class' => CmdSettingsDefinition::class])
             ->assertFailed();
     }
 
@@ -277,8 +277,8 @@ class SettingsCommandsTest extends TestCase
     {
         $this->app['config']->set('cmd.string', 'initial');
 
-        $this->artisan('settings:init', ['--class' => CmdSettings::class])
-            ->expectsOutputToContain("Settings initialized for '" . CmdSettings::class . "'.")
+        $this->artisan('settings:init', ['--class' => CmdSettingsDefinition::class])
+            ->expectsOutputToContain("Settings initialized for '" . CmdSettingsDefinition::class . "'.")
             ->assertSuccessful();
 
         $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'initial']);
@@ -287,14 +287,14 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function init_initializes_all_registered_classes(): void
     {
-        $this->registerClass(CmdSettings::class);
-        $this->registerClass(CmdSettings2::class);
+        $this->registerClass(CmdSettingsDefinition::class);
+        $this->registerClass(CmdSettingsDefinition2::class);
         $this->app['config']->set('cmd.string', 'initial');
         $this->app['config']->set('cmd2.string', 'initial2');
 
         $this->artisan('settings:init')
-            ->expectsOutputToContain("Settings initialized for '" . CmdSettings::class . "'.")
-            ->expectsOutputToContain("Settings initialized for '" . CmdSettings2::class . "'.")
+            ->expectsOutputToContain("Settings initialized for '" . CmdSettingsDefinition::class . "'.")
+            ->expectsOutputToContain("Settings initialized for '" . CmdSettingsDefinition2::class . "'.")
             ->assertSuccessful();
 
         $this->assertDatabaseHas('settings', ['key' => 'cmd.string']);
@@ -325,11 +325,11 @@ class SettingsCommandsTest extends TestCase
     public function clean_resets_values_to_config_defaults(): void
     {
         $this->app['config']->set('cmd.string', 'default-value');
-        CmdSettings::set('cmd.string', 'custom-value');
+        CmdSettingsDefinition::set('cmd.string', 'custom-value');
         $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'custom-value']);
 
-        $this->artisan('settings:clean', ['--class' => CmdSettings::class, '--force' => true])
-            ->expectsOutputToContain("Settings reset to defaults for '" . CmdSettings::class . "'.")
+        $this->artisan('settings:clean', ['--class' => CmdSettingsDefinition::class, '--force' => true])
+            ->expectsOutputToContain("Settings reset to defaults for '" . CmdSettingsDefinition::class . "'.")
             ->assertSuccessful();
 
         $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'default-value']);
@@ -338,16 +338,16 @@ class SettingsCommandsTest extends TestCase
     /** @test */
     public function clean_resets_all_registered_classes(): void
     {
-        $this->registerClass(CmdSettings::class);
-        $this->registerClass(CmdSettings2::class);
+        $this->registerClass(CmdSettingsDefinition::class);
+        $this->registerClass(CmdSettingsDefinition2::class);
         $this->app['config']->set('cmd.string', 'def1');
         $this->app['config']->set('cmd2.string', 'def2');
-        CmdSettings::set('cmd.string', 'custom1');
-        CmdSettings2::set('cmd2.string', 'custom2');
+        CmdSettingsDefinition::set('cmd.string', 'custom1');
+        CmdSettingsDefinition2::set('cmd2.string', 'custom2');
 
         $this->artisan('settings:clean', ['--force' => true])
-            ->expectsOutputToContain("Settings reset to defaults for '" . CmdSettings::class . "'.")
-            ->expectsOutputToContain("Settings reset to defaults for '" . CmdSettings2::class . "'.")
+            ->expectsOutputToContain("Settings reset to defaults for '" . CmdSettingsDefinition::class . "'.")
+            ->expectsOutputToContain("Settings reset to defaults for '" . CmdSettingsDefinition2::class . "'.")
             ->assertSuccessful();
 
         $this->assertDatabaseHas('settings', ['key' => 'cmd.string', 's' => 'def1']);
@@ -358,9 +358,9 @@ class SettingsCommandsTest extends TestCase
     public function clean_aborts_when_confirmation_declined(): void
     {
         $this->app['config']->set('cmd.string', 'default-value');
-        CmdSettings::set('cmd.string', 'custom-value');
+        CmdSettingsDefinition::set('cmd.string', 'custom-value');
 
-        $this->artisan('settings:clean', ['--class' => CmdSettings::class])
+        $this->artisan('settings:clean', ['--class' => CmdSettingsDefinition::class])
             ->expectsConfirmation('This will reset all settings to their config defaults. Continue?', 'no')
             ->assertSuccessful();
 
@@ -371,9 +371,9 @@ class SettingsCommandsTest extends TestCase
     public function clean_proceeds_when_confirmation_accepted(): void
     {
         $this->app['config']->set('cmd.string', 'default-value');
-        CmdSettings::set('cmd.string', 'custom-value');
+        CmdSettingsDefinition::set('cmd.string', 'custom-value');
 
-        $this->artisan('settings:clean', ['--class' => CmdSettings::class])
+        $this->artisan('settings:clean', ['--class' => CmdSettingsDefinition::class])
             ->expectsConfirmation('This will reset all settings to their config defaults. Continue?', 'yes')
             ->assertSuccessful();
 
@@ -401,7 +401,7 @@ class SettingsCommandsTest extends TestCase
 #[UseSetting(config: 'cmd.number', type: ESettingType::Number, description: 'Number setting')]
 #[UseSetting(config: 'cmd.array',  type: ESettingType::Array,  description: 'Array setting')]
 #[UseSetting(config: 'cmd.bool',   type: ESettingType::Bool,   description: 'Bool setting')]
-class CmdSettings extends Settings {}
+class CmdSettingsDefinition extends SettingsDefinition {}
 
 #[UseSetting(config: 'cmd2.string', type: ESettingType::String, description: 'Second string setting')]
-class CmdSettings2 extends Settings {}
+class CmdSettingsDefinition2 extends SettingsDefinition {}
