@@ -2,14 +2,12 @@
 
 namespace Fnp\Settings\Console;
 
-use Fnp\Settings\Console\Concerns\ResolvesSettingsClass;
+use Fnp\Settings\Services\SettingsRegistry;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 class SettingsCleanCommand extends Command
 {
-    use ResolvesSettingsClass;
-
     protected $signature = 'settings:clean
         {--class= : Fully qualified settings class name (omit to clean all registered classes)}
         {--force : Skip confirmation prompt}';
@@ -18,9 +16,14 @@ class SettingsCleanCommand extends Command
 
     public function handle(): int
     {
-        $classes = $this->resolveSettingsClasses();
+        $classOption = $this->option('class');
+        $classes     = app(SettingsRegistry::class)->resolveSettingsClasses($classOption);
 
         if ($classes === null) {
+            $this->error($classOption !== null
+                ? "Class '{$classOption}' not found."
+                : 'No settings classes are registered. Pass the class name as an argument or use ModuleSettingsClasses in your module.');
+
             return self::FAILURE;
         }
 

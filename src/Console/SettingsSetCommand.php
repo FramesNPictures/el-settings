@@ -2,15 +2,13 @@
 
 namespace Fnp\Settings\Console;
 
-use Fnp\Settings\Console\Concerns\ResolvesSettingsClass;
 use Fnp\Settings\Enums\ESettingType;
+use Fnp\Settings\Services\SettingsRegistry;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 
 class SettingsSetCommand extends Command
 {
-    use ResolvesSettingsClass;
-
     protected $signature = 'settings:set
         {key : Setting key}
         {value? : Value to set}
@@ -21,16 +19,24 @@ class SettingsSetCommand extends Command
 
     public function handle(): int
     {
-        $classes = $this->resolveSettingsClasses();
+        $classOption = $this->option('class');
+        $registry    = app(SettingsRegistry::class);
+        $classes     = $registry->resolveSettingsClasses($classOption);
 
         if ($classes === null) {
+            $this->error($classOption !== null
+                ? "Class '{$classOption}' not found."
+                : 'No settings classes are registered. Pass the class name as an argument or use ModuleSettingsClasses in your module.');
+
             return self::FAILURE;
         }
 
         $key   = $this->argument('key');
-        $class = $this->resolveClassForKey($classes, $key);
+        $class = $registry->resolveClassForKey($classes, $key);
 
         if ($class === null) {
+            $this->error("Key '{$key}' is not defined in any registered settings class.");
+
             return self::FAILURE;
         }
 
